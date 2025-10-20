@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>kotoba日記</title>
+  <style>
+    body {
+      background-color: #f6f7f9;
+      color: #333;
+      font-family: "Zen Maru Gothic", "Hiragino Kaku Gothic ProN", sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #e8ebf0;
+      border-bottom: 1px solid #cfd6dd;
+      padding: 12px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 24px;
+      color: #007b83;
+      margin: 0;
+      letter-spacing: 1px;
+    }
+
+    main {
+      width: 90%;
+      max-width: 700px;
+      margin: 20px auto;
+      background-color: #ffffff;
+      border: 1px solid #d9dde2;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+    }
+
+    .words {
+      background-color: #f0f3f7;
+      border: 1px dashed #cfd6dd;
+      padding: 10px;
+      margin-bottom: 15px;
+      font-size: 15px;
+      text-align: center;
+      line-height: 1.6;
+      border-radius: 8px;
+      color: #4b5563;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      border: 1px solid #cfd6dd;
+      background-color: #fafbfc;
+      padding: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 6px;
+      box-sizing: border-box;
+      color: #333;
+    }
+
+    button {
+      display: block;
+      margin: 15px auto;
+      padding: 8px 20px;
+      border: 1px solid #cfd6dd;
+      background-color: #f2f4f6;
+      color: #333;
+      cursor: pointer;
+      font-size: 14px;
+      border-radius: 20px;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background-color: #e2e5e8;
+    }
+
+    .entry {
+      background-color: #fafbfc;
+      border: 1px solid #e1e5ea;
+      padding: 10px 35px 10px 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      font-size: 14px;
+      position: relative;
+      color: #444;
+    }
+
+    /* 🔘 削除ボタンしっかり見えるよう修正 */
+    .delete-btn {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      background-color: #f0f0f0;
+      border: 1px solid #ccc;
+      color: #666;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .delete-btn:hover {
+      background-color: #e0e0e0;
+      color: #333;
+      border-color: #bbb;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: #999;
+      margin: 30px 0;
+    }
+
+    @media (max-width: 600px) {
+      main {
+        padding: 15px;
+      }
+
+      textarea {
+        height: 100px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>にっきちょう</h1>
+  </header>
+  <main>
+    <div class="words" id="randomWords"> 今日のキーワード：読み込み中...</div>
+    <textarea placeholder="今日の3つのキーワードを元にあなたの1日を書いてください。"></textarea>
+    <button id="saveBtn">投稿する</button>
+    <div id="entries"></div>
+  </main>
+  <footer>
+    © 2025 zuruzurucompany
+  </footer>
+
+  <script>
+    const wordBox = document.getElementById("randomWords");
+    const textarea = document.querySelector("textarea");
+    const button = document.getElementById("saveBtn");
+    const entryList = document.getElementById("entries");
+    // 🎲 ランダムに出す候補ワード
+    const wordList = [
+      "食べ物", "気温", "気分", "空の色", "音", "夢", "友人", "匂い",
+      "服", "朝ごはん", "時間", "夕方", "風", "花", "明日の目標", "動物",
+      "思い出", "香水", "味", "歩いた道", "家族", "出会い", "音楽", "心情"
+    ];
+
+    function getRandomWords() {
+      const shuffled = [...wordList].sort(() => 0.5 - Math.random());
+      const selected = shuffled.slice(0, 3);
+      wordBox.innerHTML = " 今日のキーワード：<strong>" + selected.join(" / ") + "</strong>";
+    }
+
+    function createEntryElement(entryData, index) {
+      const entry = document.createElement("div");
+      entry.className = "entry";
+      entry.innerHTML = `
+        <button class="delete-btn" data-index="${index}" title="削除">×</button>
+        <strong>${entryData.date}</strong><br>${entryData.text}
+      `;
+      return entry;
+    }
+
+    function saveEntry(text) {
+      const date = new Date().toLocaleDateString('ja-JP');
+      const saved = JSON.parse(localStorage.getItem("entries") || "[]");
+      saved.unshift({
+        text,
+        date
+      });
+      localStorage.setItem("entries", JSON.stringify(saved));
+      return saved;
+    }
+
+    function loadEntries() {
+      const saved = JSON.parse(localStorage.getItem("entries") || "[]");
+      entryList.innerHTML = "";
+      saved.forEach((entryData, index) => {
+        const entry = createEntryElement(entryData, index);
+        entryList.appendChild(entry);
+      });
+    }
+
+    function deleteEntry(index) {
+      const saved = JSON.parse(localStorage.getItem("entries") || "[]");
+      saved.splice(index, 1);
+      localStorage.setItem("entries", JSON.stringify(saved));
+      loadEntries();
+    }
+    button.addEventListener("click", () => {
+      const text = textarea.value.trim();
+      if (text === "") return alert("ぜひ何か思い出して書いてください");
+      saveEntry(text);
+      textarea.value = "";
+      getRandomWords();
+      loadEntries();
+    });
+    entryList.addEventListener("click", (e) => {
+      if (e.target.classList.contains("delete-btn")) {
+        const index = e.target.getAttribute("data-index");
+        if (confirm("この日記を削除しますか？")) {
+          deleteEntry(index);
+        }
+      }
+    });
+    window.addEventListener("load", () => {
+      getRandomWords();
+      loadEntries();
+    });
+  </script>
+</body>
+
+</html>
